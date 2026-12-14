@@ -30,10 +30,13 @@
   var KLJUC = 'kalendar_prijava';
   function citaj() { try { return localStorage.getItem(KLJUC) || ''; } catch (e) { return ''; } }
   function pisi(v) { try { if (v) localStorage.setItem(KLJUC, v); else localStorage.removeItem(KLJUC); } catch (e) {} }
-  // stari lični link (…/exec?k=…) može da se otvori i ovde: believesalon.github.io/?k=…
-  var izAdrese = new URLSearchParams(location.search).get('k');
-  if (izAdrese) { pisi(izAdrese); history.replaceState(null, '', location.pathname); }
-  var token = citaj();
+  // prijava se čuva i u adresi (?k=…), da bi je „Dodaj na početni ekran“ ponela sa sobom
+  function adresa(v) { try { history.replaceState(null, '', location.pathname + (v ? '?k=' + encodeURIComponent(v) : '')); } catch (e) {} }
+  // zapamćena prijava ima prednost (novija je); adresa je rezerva ako telefon ne pamti podatke
+  var izAdrese = new URLSearchParams(location.search).get('k') || '';
+  var token = citaj() || izAdrese;
+  if (token && !citaj()) pisi(token);
+  if (token && token !== izAdrese) adresa(token);
   var kal = document.getElementById('kal');
   kal.addEventListener('load', function () { setTimeout(function () { document.getElementById('ucitava').style.display = 'none'; }, 400); });
   kal.src = ADRESA + (token ? '?k=' + encodeURIComponent(token) : '');
@@ -41,8 +44,8 @@
   window.addEventListener('message', function (e) {
     if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
     var d = e.data || {};
-    if (d.tip === 'kalendar-prijava' && typeof d.token === 'string') pisi(d.token);
-    if (d.tip === 'kalendar-odjava') pisi('');
+    if (d.tip === 'kalendar-prijava' && typeof d.token === 'string' && d.token) { pisi(d.token); adresa(d.token); }
+    if (d.tip === 'kalendar-odjava') { pisi(''); adresa(''); }
   });
 </script>
 </body>
