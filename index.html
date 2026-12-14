@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="sr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
+<title>Believe</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Believe">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="ikonica-192.png">
+<link rel="icon" type="image/png" href="ikonica-192.png">
+<link rel="manifest" href="manifest.json">
+<style>
+  html, body { margin: 0; height: 100%; background: #fff; overflow: hidden; }
+  body { padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); box-sizing: border-box; }
+  #kal { display: block; width: 100%; height: 100%; border: 0; }
+  #ucitava { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+             font: 15px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; color: #6b7385; background: #fff; }
+  #ucitava img { width: 120px; height: 120px; }
+</style>
+</head>
+<body>
+<div id="ucitava"><img src="ikonica-192.png" alt=""><div>Učitavam kalendar…</div></div>
+<iframe id="kal" title="Kalendar" allow="clipboard-write"></iframe>
+<script>
+  // Kalendar (Google Apps Script). Ova stranica ga samo prikazuje preko celog ekrana i pamti prijavu na ovom telefonu.
+  var ADRESA = 'https://script.google.com/macros/s/AKfycbwMJPedND0sXdk_AnMa5EHA_6-Qwn96tDd81-W8Bke0BkqDjQnLyBdNPv87rBp_He5K/exec';
+  var KLJUC = 'kalendar_prijava';
+  function citaj() { try { return localStorage.getItem(KLJUC) || ''; } catch (e) { return ''; } }
+  function pisi(v) { try { if (v) localStorage.setItem(KLJUC, v); else localStorage.removeItem(KLJUC); } catch (e) {} }
+  // stari lični link (…/exec?k=…) može da se otvori i ovde: believesalon.github.io/?k=…
+  var izAdrese = new URLSearchParams(location.search).get('k');
+  if (izAdrese) { pisi(izAdrese); history.replaceState(null, '', location.pathname); }
+  var token = citaj();
+  var kal = document.getElementById('kal');
+  kal.addEventListener('load', function () { setTimeout(function () { document.getElementById('ucitava').style.display = 'none'; }, 400); });
+  kal.src = ADRESA + (token ? '?k=' + encodeURIComponent(token) : '');
+  // kalendar javlja kad se neko prijavi ili odjavi
+  window.addEventListener('message', function (e) {
+    if (!/^https:\/\/([a-z0-9-]+\.)*(googleusercontent\.com|google\.com)$/.test(e.origin)) return;
+    var d = e.data || {};
+    if (d.tip === 'kalendar-prijava' && typeof d.token === 'string') pisi(d.token);
+    if (d.tip === 'kalendar-odjava') pisi('');
+  });
+</script>
+</body>
+</html>
